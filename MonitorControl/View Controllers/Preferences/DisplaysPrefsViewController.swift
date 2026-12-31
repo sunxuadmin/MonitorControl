@@ -177,7 +177,16 @@ class DisplaysPrefsViewController: NSViewController, SettingsPane, NSTableViewDa
         cell.displayImage.image = NSImage(named: NSImage.touchBarIconViewTemplateName)!
       }
       // Disable Volume OSD
-      if let otherDisplay = display as? OtherDisplay, !otherDisplay.isSw() {
+      cell.ensureSoftwareVolumeButton()
+      if let otherDisplay = display as? OtherDisplay {
+        cell.softwareVolumeButton.isEnabled = SoftwareVolumeController.shared.isSupported
+        cell.softwareVolumeButton.state = otherDisplay.softwareVolumeEnabled() ? .on : .off
+        cell.softwareVolumeButton.toolTip = NSLocalizedString("Attenuate HDMI or DisplayPort audio in software when the display has no usable hardware volume.", comment: "Shown in the Display Settings")
+      } else {
+        cell.softwareVolumeButton.isEnabled = false
+        cell.softwareVolumeButton.state = .off
+      }
+      if let otherDisplay = display as? OtherDisplay, !otherDisplay.isSw() || otherDisplay.softwareVolumeEnabled() {
         cell.disableVolumeOSDButton.state = otherDisplay.readPrefAsBool(key: .hideOsd) ? .on : .off
         cell.disableVolumeOSDButton.isEnabled = true
       } else {
@@ -318,7 +327,7 @@ class DisplaysPrefsViewController: NSViewController, SettingsPane, NSTableViewDa
       self.displayList?.rowHeight = 520
       self.constraintHeight?.constant = self.displayList.rowHeight + 15 + 30
     } else {
-      self.displayList?.rowHeight = 180
+      self.displayList?.rowHeight = 210
       self.constraintHeight?.constant = self.displayList.rowHeight * 2 + 15 + 30
     }
   }
