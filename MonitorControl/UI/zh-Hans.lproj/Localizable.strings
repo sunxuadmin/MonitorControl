@@ -92,6 +92,24 @@
 "Quit" = "退出";
 
 /* Shown in the alert dialog */
+"OK" = "好";
+
+/* Shown in the alert dialog */
+"Open System Settings" = "打开系统设置";
+
+/* Shown in the Display Settings */
+"Software volume" = "软件音量";
+
+/* Shown in the Display Settings */
+"Attenuate HDMI or DisplayPort audio in software when the display has no usable hardware volume." = "当 HDMI 或 DisplayPort 显示器没有可用的硬件音量时，用软件衰减音频。";
+
+/* Shown in the alert dialog */
+"Software volume needs permission" = "软件音量需要权限";
+
+/* Shown in the alert dialog */
+"MonitorControl needs System Audio Recording permission to change the volume of HDMI or DisplayPort displays that have no hardware volume control.\n\nOpen System Settings » Privacy & Security » Screen & System Audio Recording (or System Audio Recording Only) and enable MonitorControl, then try the volume keys again.\n\nIf BetterDisplay software audio is also enabled, turn one of them off." = "MonitorControl 需要“系统音频录制”权限，才能调节没有硬件音量控制的 HDMI 或 DisplayPort 显示器音量。\n\n请打开 系统设置 » 隐私与安全性 » 屏幕与系统音频录制（或“仅系统音频录制”），启用 MonitorControl，然后再试音量键。\n\n如果 BetterDisplay 的软件音频也已开启，请只保留其中一个。";
+
+/* Shown in the alert dialog */
 "Reset Settings?" = "重置所有设置？";
 
 /* Shown in the alert dialog */

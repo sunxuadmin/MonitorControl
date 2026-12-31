@@ -167,10 +167,8 @@ class SliderHandler {
     }
 
     func removeHighlightItem(_ displayID: CGDirectDisplayID) {
-      if let cell = self.cell as? MCSliderCell {
-        if cell.displayHighlightItems[displayID] != nil {
-          cell.displayHighlightItems[displayID] = nil
-        }
+      if let cell = self.cell as? MCSliderCell, cell.displayHighlightItems[displayID] != nil {
+        cell.displayHighlightItems[displayID] = nil
       }
     }
 
@@ -268,10 +266,8 @@ class SliderHandler {
     if let otherDisplay = display as? OtherDisplay {
       let value = otherDisplay.setupSliderCurrentValue(command: self.command)
       self.setValue(value, displayID: otherDisplay.identifier)
-    } else if let appleDisplay = display as? AppleDisplay {
-      if self.command == .brightness {
-        self.setValue(appleDisplay.getAppleBrightness(), displayID: appleDisplay.identifier)
-      }
+    } else if let appleDisplay = display as? AppleDisplay, self.command == .brightness {
+      self.setValue(appleDisplay.getAppleBrightness(), displayID: appleDisplay.identifier)
     }
   }
 
@@ -292,6 +288,8 @@ class SliderHandler {
     if self.command == Command.brightness {
       _ = otherDisplay.setBrightness(value)
       return
+    } else if self.command == Command.audioSpeakerVolume, otherDisplay.usesSoftwareVolume() {
+      otherDisplay.setSoftwareVolume(value)
     } else if !otherDisplay.isSw() {
       if self.command == Command.audioSpeakerVolume {
         if !otherDisplay.readPrefAsBool(key: .enableMuteUnmute) || value != 0 {

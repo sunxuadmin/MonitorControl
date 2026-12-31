@@ -83,7 +83,7 @@ class MediaKeyTapManager: MediaKeyTapDelegate {
         // The mute key should not respond to press + hold or keyup
         if !isRepeat, isPressed, let display = display as? OtherDisplay {
           display.toggleMute()
-          if !wasNotIsPressedVolumeSentAlready, display.readPrefAsInt(for: .audioMuteScreenBlank) != 1, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) {
+          if !wasNotIsPressedVolumeSentAlready, display.readPrefAsInt(for: .audioMuteScreenBlank) != 1, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) || display.usesSoftwareVolume() {
             app.playVolumeChangedSound()
             wasNotIsPressedVolumeSentAlready = true
           }
@@ -93,7 +93,7 @@ class MediaKeyTapManager: MediaKeyTapDelegate {
         if let display = display as? OtherDisplay {
           if isPressed {
             display.stepVolume(isUp: mediaKey == .volumeUp, isSmallIncrement: isSmallIncrement)
-          } else if !wasNotIsPressedVolumeSentAlready, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) {
+          } else if !wasNotIsPressedVolumeSentAlready, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) || display.usesSoftwareVolume() {
             app.playVolumeChangedSound()
             wasNotIsPressedVolumeSentAlready = true
           }

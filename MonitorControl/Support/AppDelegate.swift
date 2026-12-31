@@ -107,6 +107,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   func applicationWillTerminate(_: Notification) {
     os_log("Goodbye!", type: .info)
+    SoftwareVolumeController.shared.stop()
     DisplayManager.shared.resetSwBrightnessForAllDisplays(noPrefSave: true)
     self.updateStatusItemVisibility(true)
   }
@@ -139,6 +140,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     CGDisplayRestoreColorSyncSettings()
     self.reconfigureID += 1
     self.updateMediaKeyTap()
+    SoftwareVolumeController.shared.stop()
     os_log("Bumping reconfigureID to %{public}@", type: .info, String(self.reconfigureID))
     _ = DisplayManager.shared.destroyAllShades()
     if self.sleepID == 0 {
@@ -160,15 +162,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     DisplayManager.shared.configureDisplays()
     DisplayManager.shared.addDisplayCounterSuffixes()
     DisplayManager.shared.updateArm64AVServices()
-    if firstrun && prefs.integer(forKey: PrefKey.startupAction.rawValue) != StartupAction.write.rawValue {
+    if firstrun, prefs.integer(forKey: PrefKey.startupAction.rawValue) != StartupAction.write.rawValue {
       DisplayManager.shared.resetSwBrightnessForAllDisplays(prefsOnly: true)
     }
     DisplayManager.shared.setupOtherDisplays(firstrun: firstrun)
+    SoftwareVolumeController.shared.refresh()
     self.updateMenusAndKeys()
-    if !firstrun || prefs.integer(forKey: PrefKey.startupAction.rawValue) == StartupAction.write.rawValue {
-      if !prefs.bool(forKey: PrefKey.disableCombinedBrightness.rawValue) {
-        DisplayManager.shared.restoreSwBrightnessForAllDisplays(async: !prefs.bool(forKey: PrefKey.disableSmoothBrightness.rawValue))
-      }
+    if !firstrun || prefs.integer(forKey: PrefKey.startupAction.rawValue) == StartupAction.write.rawValue, !prefs.bool(forKey: PrefKey.disableCombinedBrightness.rawValue) {
+      DisplayManager.shared.restoreSwBrightnessForAllDisplays(async: !prefs.bool(forKey: PrefKey.disableSmoothBrightness.rawValue))
     }
     displaysPrefsVc?.loadDisplayList()
     self.job(start: true)
@@ -201,6 +202,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   @objc private func sleepNotification() {
     self.sleepID += 1
     os_log("Sleeping with sleep %{public}@", type: .info, String(self.sleepID))
+    SoftwareVolumeController.shared.stop()
     self.updateMediaKeyTap()
   }
 
@@ -230,6 +232,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.job(start: true)
       }
       self.startupActionWriteRepeatAfterSober()
+      SoftwareVolumeController.shared.refresh()
       self.updateMediaKeyTap()
     }
   }
@@ -293,6 +296,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   func settingsReset() {
     os_log("Resetting all settings.")
+    SoftwareVolumeController.shared.stop()
     if !prefs.bool(forKey: PrefKey.disableCombinedBrightness.rawValue) {
       DisplayManager.shared.resetSwBrightnessForAllDisplays(async: false)
     }
@@ -311,7 +315,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       os_log("Default output device changed to “%{public}@”.", type: .info, defaultDevice.name)
       os_log("Can device set its own volume? %{public}@", type: .info, defaultDevice.canSetVirtualMainVolume(scope: .output).description)
     }
+    SoftwareVolumeController.shared.refresh()
     self.updateMediaKeyTap()
+    menu.updateMenus()
   }
 
   func updateMediaKeyTap() {

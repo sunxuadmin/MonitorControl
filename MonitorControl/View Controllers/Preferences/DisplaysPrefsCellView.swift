@@ -15,6 +15,7 @@ class DisplaysPrefsCellView: NSTableCellView {
   @IBOutlet var controlMethod: NSTextFieldCell!
   @IBOutlet var displayType: NSTextFieldCell!
   @IBOutlet var disableVolumeOSDButton: NSButton!
+  var softwareVolumeButton: NSButton!
 
   @IBOutlet var advancedSettings: NSBox!
 
@@ -173,6 +174,27 @@ class DisplaysPrefsCellView: NSTableCellView {
         display.savePref(newValue, key: .friendlyName)
       }
       app.updateMenusAndKeys()
+    }
+  }
+
+  func ensureSoftwareVolumeButton() {
+    guard self.softwareVolumeButton == nil else {
+      return
+    }
+    let button = NSButton(checkboxWithTitle: NSLocalizedString("Software volume", comment: "Shown in the Display Settings"), target: self, action: #selector(self.softwareVolumeToggled(_:)))
+    button.frame = NSRect(x: 385, y: 352, width: 302, height: 18)
+    button.autoresizingMask = [.maxXMargin, .minYMargin]
+    self.addSubview(button)
+    self.softwareVolumeButton = button
+  }
+
+  @objc func softwareVolumeToggled(_ sender: NSButton) {
+    if let display = display as? OtherDisplay {
+      display.savePref(sender.state == .on, key: .softwareVolume)
+      if sender.state == .off {
+        SoftwareVolumeController.shared.refresh()
+      }
+      app.configure()
     }
   }
 
@@ -366,6 +388,11 @@ class DisplaysPrefsCellView: NSTableCellView {
         self.combinedBrightnessSwitchingPoint(self.combinedBrightnessSwitchingPoint)
         self.audioDeviceNameOverride.stringValue = ""
         self.audioDeviceNameOverride(self.audioDeviceNameOverride)
+        if let otherDisplay = disp as? OtherDisplay {
+          otherDisplay.removePref(key: .softwareVolume)
+          self.ensureSoftwareVolumeButton()
+          self.softwareVolumeButton.state = otherDisplay.softwareVolumeEnabled() ? .on : .off
+        }
 
         self.unavailableDDCVolume.state = .on
         self.unavailableDDCContrast.state = .on

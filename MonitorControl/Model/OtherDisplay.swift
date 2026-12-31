@@ -5,7 +5,7 @@ import IOKit
 import os.log
 
 class OtherDisplay: Display {
-  // Leave room for a strictly greater UInt16 maximum.
+  /// Leave room for a strictly greater UInt16 maximum.
   static let validDDCMinimums = 0 ..< Int(UInt16.max)
 
   var ddc: IntelDDC?
@@ -112,8 +112,14 @@ class OtherDisplay: Display {
         if ddcValues != nil {
           (currentDDCValue, maxDDCValue) = ddcValues ?? (currentDDCValue, maxDDCValue)
           os_log("- DDC read successful.", type: .info)
+          if command == .audioSpeakerVolume {
+            self.ddcVolumeReadFailed = false
+          }
         } else {
           os_log("- DDC read failed.", type: .info)
+          if command == .audioSpeakerVolume {
+            self.ddcVolumeReadFailed = true
+          }
         }
       } else {
         os_log("- DDC read disabled.", type: .info)
@@ -179,10 +185,54 @@ class OtherDisplay: Display {
   }
 
   func setupSliderCurrentValue(command: Command) -> Float {
-    (command == .audioSpeakerVolume && self.readPrefAsBool(key: .enableMuteUnmute) && self.readPrefAsInt(for: .audioMuteScreenBlank) == 1) ? 0 : self.readPrefAsFloat(for: command)
+    if command == .audioSpeakerVolume, self.softwareVolumeEnabled() {
+      return (self.readPrefAsInt(for: .audioMuteScreenBlank) == 1) ? 0 : (self.prefExists(for: command) ? self.readPrefAsFloat(for: command) : 1)
+    }
+    return (command == .audioSpeakerVolume && self.readPrefAsBool(key: .enableMuteUnmute) && self.readPrefAsInt(for: .audioMuteScreenBlank) == 1) ? 0 : self.readPrefAsFloat(for: command)
+  }
+
+  var ddcVolumeReadFailed = false
+
+  func softwareVolumeEnabled() -> Bool {
+    if self.prefExists(key: .softwareVolume) {
+      return self.readPrefAsBool(key: .softwareVolume)
+    }
+    return self.defaultSoftwareVolumeEnabled()
+  }
+
+  func defaultSoftwareVolumeEnabled() -> Bool {
+    if self.isSw() || self.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) || self.ddcVolumeReadFailed {
+      return true
+    }
+    return false
+  }
+
+  func usesSoftwareVolume() -> Bool {
+    SoftwareVolumeController.shared.shouldControlVolume(for: self)
+  }
+
+  func applySoftwareVolume() {
+    let muted = self.readPrefAsInt(for: .audioMuteScreenBlank) == 1
+    let volume = self.prefExists(for: .audioSpeakerVolume) ? self.readPrefAsFloat(for: .audioSpeakerVolume) : 1
+    SoftwareVolumeController.shared.setGain(muted ? 0 : volume)
+    SoftwareVolumeController.shared.refresh()
+  }
+
+  func setupSoftwareVolume() {
+    if !self.prefExists(for: .audioSpeakerVolume) {
+      self.savePref(Float(1), for: .audioSpeakerVolume)
+    }
+    if self.readPrefAsInt(for: .audioMuteScreenBlank) == 0 {
+      self.savePref(2, for: .audioMuteScreenBlank)
+    }
+    os_log("Software volume ready for %{public}@ at %{public}@", type: .info, self.name, String(self.readPrefAsFloat(for: .audioSpeakerVolume)))
   }
 
   func stepVolume(isUp: Bool, isSmallIncrement: Bool) {
+    if self.usesSoftwareVolume() {
+      self.stepSoftwareVolume(isUp: isUp, isSmallIncrement: isSmallIncrement)
+      return
+    }
     guard !self.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) else {
       OSDUtils.showOsdVolumeDisabled(displayID: self.identifier)
       return
@@ -237,7 +287,48 @@ class OtherDisplay: Display {
     }
   }
 
+  func stepSoftwareVolume(isUp: Bool, isSmallIncrement: Bool) {
+    let currentValue = self.readPrefAsInt(for: .audioMuteScreenBlank) == 1 ? 0 : (self.prefExists(for: .audioSpeakerVolume) ? self.readPrefAsFloat(for: .audioSpeakerVolume) : 1)
+    let volumeOSDValue = self.calcNewValue(currentValue: currentValue, isUp: isUp, isSmallIncrement: isSmallIncrement)
+    var muteValue: Int?
+    if self.readPrefAsInt(for: .audioMuteScreenBlank) == 1, volumeOSDValue > 0 {
+      muteValue = 2
+    } else if self.readPrefAsInt(for: .audioMuteScreenBlank) != 1, volumeOSDValue == 0 {
+      muteValue = 1
+    }
+    if let muteValue = muteValue {
+      self.savePref(muteValue, for: .audioMuteScreenBlank)
+    }
+    if volumeOSDValue > 0 {
+      self.savePref(volumeOSDValue, for: .audioSpeakerVolume)
+    } else if currentValue > 0 {
+      self.savePref(currentValue, for: .audioSpeakerVolume)
+    }
+    if !self.readPrefAsBool(key: .hideOsd) {
+      OSDUtils.showOsd(displayID: self.identifier, command: volumeOSDValue > 0 ? .audioSpeakerVolume : .audioMuteScreenBlank, value: volumeOSDValue, roundChiclet: !isSmallIncrement)
+    }
+    if let slider = self.sliderHandler[.audioSpeakerVolume] {
+      slider.setValue(volumeOSDValue, displayID: self.identifier)
+    }
+    self.applySoftwareVolume()
+  }
+
+  func setSoftwareVolume(_ value: Float) {
+    let clamped = max(0, min(1, value))
+    if clamped == 0 {
+      self.savePref(1, for: .audioMuteScreenBlank)
+    } else {
+      self.savePref(2, for: .audioMuteScreenBlank)
+      self.savePref(clamped, for: .audioSpeakerVolume)
+    }
+    self.applySoftwareVolume()
+  }
+
   func toggleMute(fromVolumeSlider: Bool = false) {
+    if self.usesSoftwareVolume() {
+      self.toggleSoftwareMute(fromVolumeSlider: fromVolumeSlider)
+      return
+    }
     guard !self.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) else {
       OSDUtils.showOsdMuteDisabled(displayID: self.identifier)
       return
@@ -271,6 +362,30 @@ class OtherDisplay: Display {
         slider.setValue(volumeOSDValue)
       }
     }
+  }
+
+  func toggleSoftwareMute(fromVolumeSlider: Bool = false) {
+    var volumeOSDValue: Float
+    if self.readPrefAsInt(for: .audioMuteScreenBlank) != 1 {
+      self.savePref(1, for: .audioMuteScreenBlank)
+      volumeOSDValue = 0
+    } else {
+      self.savePref(2, for: .audioMuteScreenBlank)
+      volumeOSDValue = self.prefExists(for: .audioSpeakerVolume) ? self.readPrefAsFloat(for: .audioSpeakerVolume) : 1
+      if volumeOSDValue == 0 {
+        volumeOSDValue = 1 / OSDUtils.chicletCount
+        self.savePref(volumeOSDValue, for: .audioSpeakerVolume)
+      }
+    }
+    if !fromVolumeSlider {
+      if !self.readPrefAsBool(key: .hideOsd) {
+        OSDUtils.showOsd(displayID: self.identifier, command: volumeOSDValue > 0 ? .audioSpeakerVolume : .audioMuteScreenBlank, value: volumeOSDValue, roundChiclet: true)
+      }
+      if let slider = self.sliderHandler[.audioSpeakerVolume] {
+        slider.setValue(volumeOSDValue)
+      }
+    }
+    self.applySoftwareVolume()
   }
 
   func isSwOnly() -> Bool {

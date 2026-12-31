@@ -92,6 +92,24 @@
 "Quit" = "Quit";
 
 /* Shown in the alert dialog */
+"OK" = "OK";
+
+/* Shown in the alert dialog */
+"Open System Settings" = "Open System Settings";
+
+/* Shown in the Display Settings */
+"Software volume" = "Software volume";
+
+/* Shown in the Display Settings */
+"Attenuate HDMI or DisplayPort audio in software when the display has no usable hardware volume." = "Attenuate HDMI or DisplayPort audio in software when the display has no usable hardware volume.";
+
+/* Shown in the alert dialog */
+"Software volume needs permission" = "Software volume needs permission";
+
+/* Shown in the alert dialog */
+"MonitorControl needs System Audio Recording permission to change the volume of HDMI or DisplayPort displays that have no hardware volume control.\n\nOpen System Settings » Privacy & Security » Screen & System Audio Recording (or System Audio Recording Only) and enable MonitorControl, then try the volume keys again.\n\nIf BetterDisplay software audio is also enabled, turn one of them off." = "MonitorControl needs System Audio Recording permission to change the volume of HDMI or DisplayPort displays that have no hardware volume control.\n\nOpen System Settings » Privacy & Security » Screen & System Audio Recording (or System Audio Recording Only) and enable MonitorControl, then try the volume keys again.\n\nIf BetterDisplay software audio is also enabled, turn one of them off.";
+
+/* Shown in the alert dialog */
 "Reset Settings?" = "Reset Settings?";
 
 /* Shown in the alert dialog */

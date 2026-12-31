@@ -176,7 +176,7 @@ class KeyboardShortcutsManager {
       if let display = display as? OtherDisplay {
         if isPressed {
           display.stepVolume(isUp: isUp, isSmallIncrement: prefs.bool(forKey: PrefKey.useFineScaleVolume.rawValue))
-        } else if !wasNotIsPressedVolumeSentAlready, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) {
+        } else if !wasNotIsPressedVolumeSentAlready, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) || display.usesSoftwareVolume() {
           app.playVolumeChangedSound()
           wasNotIsPressedVolumeSentAlready = true
         }
@@ -192,7 +192,7 @@ class KeyboardShortcutsManager {
     for display in affectedDisplays where !display.readPrefAsBool(key: .isDisabled) {
       if let display = display as? OtherDisplay {
         display.toggleMute()
-        if !wasNotIsPressedVolumeSentAlready, display.readPrefAsInt(for: .audioMuteScreenBlank) != 1, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) {
+        if !wasNotIsPressedVolumeSentAlready, display.readPrefAsInt(for: .audioMuteScreenBlank) != 1, !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume) || display.usesSoftwareVolume() {
           app.playVolumeChangedSound()
           wasNotIsPressedVolumeSentAlready = true
         }

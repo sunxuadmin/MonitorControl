@@ -89,11 +89,9 @@ class DisplayManager {
     }
     if let shade = shades[displayID] {
       return shade
-    } else {
-      if let shade = self.createShadeOnDisplay(displayID: displayID) {
-        self.shades[displayID] = shade
-        return shade
-      }
+    } else if let shade = self.createShadeOnDisplay(displayID: displayID) {
+      self.shades[displayID] = shade
+      return shade
     }
     return nil
   }
@@ -194,6 +192,9 @@ class DisplayManager {
       for command in [Command.audioSpeakerVolume, Command.contrast] where !otherDisplay.readPrefAsBool(key: .unavailableDDC, for: command) && !otherDisplay.isSw() {
         otherDisplay.setupCurrentAndMaxValues(command: command, firstrun: firstrun)
       }
+      if otherDisplay.softwareVolumeEnabled() {
+        otherDisplay.setupSoftwareVolume()
+      }
       if (!otherDisplay.isSw() && !otherDisplay.readPrefAsBool(key: .unavailableDDC, for: .brightness)) || otherDisplay.isSw() {
         otherDisplay.setupCurrentAndMaxValues(command: .brightness, firstrun: firstrun)
         otherDisplay.brightnessSyncSourceValue = otherDisplay.readPrefAsFloat(for: .brightness)
@@ -223,15 +224,15 @@ class DisplayManager {
     self.audioControlTargetDisplays.removeAll()
     os_log("Detecting displays for audio control via audio device name matching...", type: .info)
     var numOfAddedDisplays = 0
-    for ddcCapableDisplay in self.getDdcCapableDisplays() {
-      var displayAudioDeviceName = ddcCapableDisplay.readPrefAsString(key: .audioDeviceNameOverride)
+    for display in self.getAudioControlCandidateDisplays() {
+      var displayAudioDeviceName = display.readPrefAsString(key: .audioDeviceNameOverride)
       if displayAudioDeviceName == "" {
-        displayAudioDeviceName = DisplayManager.getDisplayRawNameByID(displayID: ddcCapableDisplay.identifier)
+        displayAudioDeviceName = DisplayManager.getDisplayRawNameByID(displayID: display.identifier)
       }
       if self.normalizedName(displayAudioDeviceName) == self.normalizedName(deviceName) {
-        self.audioControlTargetDisplays.append(ddcCapableDisplay)
+        self.audioControlTargetDisplays.append(display)
         numOfAddedDisplays += 1
-        os_log("Added display for audio control - %{public}@", type: .info, ddcCapableDisplay.name)
+        os_log("Added display for audio control - %{public}@", type: .info, display.name)
       }
     }
     return numOfAddedDisplays
@@ -271,6 +272,23 @@ class DisplayManager {
   /// displays dizisini sıralar ve döner
   func getAllDisplays() -> [Display] {
     self.displays
+  }
+
+  func getAudioControlCandidateDisplays() -> [OtherDisplay] {
+    self.getOtherDisplays().filter { display in
+      !display.isSw() || display.softwareVolumeEnabled()
+    }
+  }
+
+  func displayMatchesAudioDevice(_ display: OtherDisplay, deviceName: String) -> Bool {
+    var displayAudioDeviceName = display.readPrefAsString(key: .audioDeviceNameOverride)
+    if displayAudioDeviceName == "" {
+      displayAudioDeviceName = DisplayManager.getDisplayRawNameByID(displayID: display.identifier)
+    }
+    if self.normalizedName(displayAudioDeviceName) == self.normalizedName(deviceName) {
+      return true
+    }
+    return self.normalizedName(display.name) == self.normalizedName(deviceName)
   }
 
   func getDdcCapableDisplays() -> [OtherDisplay] {

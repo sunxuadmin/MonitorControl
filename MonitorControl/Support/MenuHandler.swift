@@ -180,7 +180,7 @@ class MenuHandler: NSMenu, NSMenuDelegate {
     let monitorSubMenu: NSMenu = asSubMenu ? NSMenu() : self
     var addedSliderHandlers: [SliderHandler] = []
     display.sliderHandler[.audioSpeakerVolume] = nil
-    if let otherDisplay = display as? OtherDisplay, !otherDisplay.isSw(), !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume), !prefs.bool(forKey: PrefKey.hideVolume.rawValue) {
+    if let otherDisplay = display as? OtherDisplay, !prefs.bool(forKey: PrefKey.hideVolume.rawValue), (!otherDisplay.isSw() && !display.readPrefAsBool(key: .unavailableDDC, for: .audioSpeakerVolume)) || otherDisplay.softwareVolumeEnabled() {
       let title = NSLocalizedString("Volume", comment: "Shown in menu")
       addedSliderHandlers.append(self.setupMenuSliderHandler(command: .audioSpeakerVolume, display: display, title: title))
     }
@@ -216,12 +216,10 @@ class MenuHandler: NSMenu, NSMenuDelegate {
   }
 
   func updateMenuRelevantDisplay() {
-    if prefs.integer(forKey: PrefKey.multiSliders.rawValue) == MultiSliders.relevant.rawValue {
-      if let display = DisplayManager.shared.getCurrentDisplay(), display.identifier != self.lastMenuRelevantDisplayId {
-        os_log("Menu must be refreshed as relevant display changed since last time.")
-        self.lastMenuRelevantDisplayId = display.identifier
-        self.updateMenus(dontClose: true)
-      }
+    if prefs.integer(forKey: PrefKey.multiSliders.rawValue) == MultiSliders.relevant.rawValue, let display = DisplayManager.shared.getCurrentDisplay(), display.identifier != self.lastMenuRelevantDisplayId {
+      os_log("Menu must be refreshed as relevant display changed since last time.")
+      self.lastMenuRelevantDisplayId = display.identifier
+      self.updateMenus(dontClose: true)
     }
   }
 

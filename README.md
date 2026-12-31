@@ -103,6 +103,28 @@ Notable exceptions for hardware control compatibility:
 - Some displays (notably EIZO) use MCCS over USB or an entirely custom protocol for control. These displays are supported with software dimming only.
 - DisplayLink docks and dongles do not allow for DDC control on Macs, only software dimming is available for these connections.
 
+## Software volume (fork)
+
+This fork adds software volume for HDMI / DisplayPort display audio when macOS cannot change the device volume and DDC volume is unavailable or ineffective. Brightness control is unchanged.
+
+### How it works
+
+On macOS 14.2 or newer, MonitorControl can create a Core Audio process tap, mute the original system output, and replay the same audio to the current HDMI/DisplayPort device after applying gain. At 100% and unmuted, the tap is torn down so playback stays as close as possible to the original bit-transparent path. Volume keys, the mute key, the menu-bar slider, and the macOS volume OSD all use this path while that device is the default output. Level and mute are stored per display and restored after restart, sleep/wake, and reconnect.
+
+Software volume is enabled per display in **Settings… » Displays**. The default is on when hardware/DDC volume is unavailable. If a display still reports DDC volume but the speakers do not change, turn **Software volume** on for that display. Turn it off to keep the original DDC volume path.
+
+### 软件音量（本 Fork）
+
+当 HDMI / DisplayPort 显示器音频无法用系统音量或 DDC 调节时，本 Fork 会在软件里衰减输出音量。亮度控制保持不变。
+
+工作方式：在 macOS 14.2 及以上，MonitorControl 使用 Core Audio process tap 截获系统输出，在源头静音后按当前增益重新播放到当前 HDMI/DisplayPort 设备。音量为 100% 且未静音时会拆除 tap，尽量保持原始音质。该设备作为默认输出时，音量键、静音键、菜单栏滑杆和系统音量 OSD 都会走这条路径。音量和静音会按显示器保存，重启、睡眠唤醒、重新连接后仍会恢复。
+
+请在 **设置… » 显示器** 中为对应显示器打开或关闭 **软件音量 / Software volume**。当硬件/DDC 音量不可用时默认开启。如果显示器仍报告 DDC 音量但扬声器没有变化，请手动打开该开关。关闭后会回到原来的 DDC 音量路径。
+
+安装未公证构建：把 `MonitorControl.app` 放到应用程序文件夹后，右键选择打开；如仍被 Gatekeeper 拦截，可执行 `xattr -dr com.apple.quarantine /Applications/MonitorControl.app`。首次调节低于 100% 的音量时，请允许“系统音频录制 / System Audio Recording”。如果 BetterDisplay 的 software audio 也在运行，请只保留其中一个，否则可能出现重复衰减或无声。
+
+已知限制：需要 macOS 14.2+；运行 tap 时菜单栏可能出现系统录音指示；从 100% 第一次下调时可能有极短的原始音量；本功能会改变系统输出音频路径，不适合同时叠加其他软件音量工具。
+
 ## Contributing to the project
 
 - If you want, you can fork the code, make improvements and submit a pull request to improve the app. Accepting a PR is solely in the hands of the maintainer - before making fundamental changes expecting it to be accepted, please consult the maintainer of the project!
@@ -137,6 +159,7 @@ git clone https://github.com/MonitorControl/MonitorControl.git
 
 ## Credits
 
+- This repository is a fork of [MonitorControl/MonitorControl](https://github.com/MonitorControl/MonitorControl). Original MIT copyright is retained.
 - [@waydabber](https://github.com/waydabber), maintainer, developer of [BetterDisplay](https://github.com/waydabber/BetterDisplay#readme).
 - [@the0neyouseek](https://github.com/the0neyouseek) - honorary maintainer
 - [@JoniVR](https://github.com/JoniVR) - honorary maintainer

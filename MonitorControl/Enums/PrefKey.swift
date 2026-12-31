@@ -110,6 +110,9 @@ enum PrefKey: String {
   /// User assigned audio device name for display
   case audioDeviceNameOverride
 
+  /// Software volume for displays whose audio output has no hardware volume
+  case softwareVolume
+
   /// Display disabled for keyboard control
   case isDisabled
 
